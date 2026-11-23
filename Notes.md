@@ -93,3 +93,29 @@ in prod, nextJS would hide the original error and send a generic one - that's to
 #### Under npm run dev, "Loading the movies..." appears when you open /movies/2. Under npm start it does not, but it still appears on /movies. Why?
 
 it depends on whether nextJS has to wait for server data. in development, /movies/2 runs the page's data lookup which waits a second. in prod, /movies/2 is pre-rendered from generateStaticParams, so the ready page can be served immediately. while /movies is force-dynamic, so its data lookup runs on each request even under npm start.
+
+## Lab 4 part 1
+
+#### After npm run build with the API running, the terminal of the API shows 7 calls. Which calls are they? generateMetadata and the page of a movie both call getMovie: why does the API receive only one call for each movie?
+
+```bash
+Movie API on http://127.0.0.1:4001/api/movies
+08:20:34  #1  GET /api/movies  (user agent: node)
+08:20:36  #2  GET /api/movies/1  (user agent: node)
+08:20:36  #3  GET /api/movies/3  (user agent: node)
+08:20:36  #4  GET /api/movies/2  (user agent: node)
+08:20:37  #5  GET /api/movies/4  (user agent: node)
+08:20:37  #6  GET /api/movies/6  (user agent: node)
+08:20:37  #7  GET /api/movies/5  (user agent: node)
+```
+
+the metadata function and page bpth call getMovie(id), but nextJS memorises identical fetch requests during a render/build. Both calls use the same URL and options, so they share one request per movie.
+
+#### In break 3, where did the value of MOVIES_API_KEY end up, who can read it, and where should the key be used instead?
+
+the value of MOVIES_API_KEY is rendered into the prerendered movie page HTML, which isn't in the growse JS, but anyone who receives that HTML can read it- visitors can just view source. a secret should never be rendered into the page like that.
+
+#### Explain in your own words why Next.js refuses a function as a prop (break 1) and a server-only import in a Client Component (break 2).
+
+a function passed from the server component to a client component is executable behaviour and nextJS cant serialise a functoin into data. so instead it shall be passed as strings or numbers.
+a server-only import marks code that must stay on the server because it uses secrets. a client component code is sent to and run in the browser so importing that module would cross a boundary.
