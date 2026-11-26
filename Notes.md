@@ -122,10 +122,10 @@ a server-only import marks code that must stay on the server because it uses sec
 
 ## Lab 4 part 2
 
-| Page | `fetch` option | Build output you expect | Real build output |
-| --- | --- | --- | --- |
-| `/movies` | `next: { revalidate: 10 }` | ISR: prerendered, then revalidated after 10 seconds. | Not captured: `next build` stops in Tailwind/Turbopack CSS processing before the route summary. |
-| `/movies/[id]` | `cache: "force-cache"` | SSG: one page per ID from `generateStaticParams`. | Not captured: same build failure, before the route summary. |
+| Page           | `fetch` option             | Build output you expect                              | Real build output                                                                               |
+| -------------- | -------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `/movies`      | `next: { revalidate: 10 }` | ISR: prerendered, then revalidated after 10 seconds. | Not captured: `next build` stops in Tailwind/Turbopack CSS processing before the route summary. |
+| `/movies/[id]` | `cache: "force-cache"`     | SSG: one page per ID from `generateStaticParams`.    | Not captured: same build failure, before the route summary.                                     |
 
 Each page's rendering strategy: `/` is SSR with streamed vote results (the shell can arrive before the slow data); `/about` is SSG because its content is fixed; `/movies` is ISR because the catalogue can be prerendered and refreshed every 10 seconds; `/movies/[id]` is SSG for the known movie IDs because the details are cached at build time; `/movies-client` is CSR because its `useEffect` fetches after the browser loads the page.
 
@@ -137,10 +137,23 @@ For Part H, with the API stopped under `npm start`: `/movies` fails because ISR 
 
 ### Lab 4 part 2: API stopped while `npm start` is running
 
-| Page | What you see | Why, with the strategy of the page |
-| --- | --- | --- |
-| `/movies` | The cached catalogue is served while fresh; after its 10-second revalidation period, refresh needs the API. | ISR serves the last generated page and revalidates after 10 seconds. If the API is still down when revalidation is attempted, Next.js keeps serving stale content while the refresh fails. |
-| `/movies/2` | The movie page still loads with its movie details. | The route was statically generated at build time with cached movie data, so serving it does not need to contact the API. |
-| `/` | The home page loads, but the top movies section cannot show vote results (it may show an error). | The home page is rendered with a streamed `TopMovies` section that fetches vote data at request time; that request fails when the API is stopped. |
-| `/movies-client` | “The movies could not be loaded. Is the Movie API running?” | This page fetches from the API in the browser after it loads, so the browser request fails when the API is stopped. |
+| Page             | What you see                                                                                                | Why, with the strategy of the page                                                                                                                                                         |
+| ---------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/movies`        | The cached catalogue is served while fresh; after its 10-second revalidation period, refresh needs the API. | ISR serves the last generated page and revalidates after 10 seconds. If the API is still down when revalidation is attempted, Next.js keeps serving stale content while the refresh fails. |
+| `/movies/2`      | The movie page still loads with its movie details.                                                          | The route was statically generated at build time with cached movie data, so serving it does not need to contact the API.                                                                   |
+| `/`              | The home page loads, but the top movies section cannot show vote results (it may show an error).            | The home page is rendered with a streamed `TopMovies` section that fetches vote data at request time; that request fails when the API is stopped.                                          |
+| `/movies-client` | “The movies could not be loaded. Is the Movie API running?”                                                 | This page fetches from the API in the browser after it loads, so the browser request fails when the API is stopped.                                                                        |
 
+## Lab 5 part 1
+
+#### Why does `/api/movies/abc` answer 400, while `/api/movies/99` answers 404? What does that tell the client?
+
+`abc` is not a valid positive whole-number ID, so the request is malformed and gets 400 Bad Request. `99` is a valid ID format, but no movie has that ID, so it gets 404 Not Found. The client can tell whether it should correct its request or handle a missing resource.
+
+#### Why does `TopMovies` call `getVotes()` from `lib/` instead of fetching `http://localhost:3000/api/votes`?
+
+`TopMovies` is a Server Component, so it can call the server-only data function directly. That avoids making an HTTP request from the Next.js server back to itself and avoids hard-coding a host or port; the API route is useful for external or browser clients that need HTTP access.
+
+#### Why does `/movies-client` no longer need `NEXT_PUBLIC_MOVIES_API_URL` or CORS, and what does `curl -i -X POST http://localhost:3000/api/movies` answer?
+
+The browser now requests the relative same-origin URL `/api/movies`, which Next.js handles, so there is no cross-origin request and no separate API host exposed to the browser. The POST gets `405 Method Not Allowed` because the route exports a `GET` handler only; the framework rejects unsupported methods.

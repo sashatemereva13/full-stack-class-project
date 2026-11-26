@@ -2,16 +2,17 @@ import type { Metadata } from "next";
 import { MovieList } from "@/components/movie-list";
 import { getMovies } from "@/lib/movies";
 
-// ISR: prerendered at build time, then regenerated in the background at most
-// every 10 seconds, after a request (○ with "10s" in the build output)
-const movies = await getMovies({ next: { revalidate: 10 } });
-
 export const metadata: Metadata = {
   title: "Movies | Movie Night",
   description: "The movies you can vote for",
 };
 
-export default function MoviesPage() {
+// ISR: prerendered at build time, then regenerated in the background at most
+// every 10 seconds, after a request (○ with "10s" in the build output)
+export const revalidate = 10;
+
+export default async function MoviesPage() {
+  const movies = await getMovies();
   console.log(`[movies] rendered ${movies.length} movies`);
 
   return (

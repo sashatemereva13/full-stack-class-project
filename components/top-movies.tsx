@@ -7,14 +7,12 @@ const timeFormat = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/Paris",
 });
 
-// Async Server Component: it fetches its own data on the server, without
-// useEffect. No cache: the votes change all the time.
+// Async Server Component: it loads its own data on the server, without
+// useEffect. Votes are always read fresh because they change frequently.
 export async function TopMovies() {
-  // The two requests do not depend on each other: start them together.
-  // One after the other: 1 s + 1.5 s = 2.5 s. Together: 1.5 s.
   const [movies, { votes, countedAt }] = await Promise.all([
-    getMovies({ cache: "no-store" }),
-    getVotes({ cache: "no-store" }),
+    getMovies(),
+    getVotes(),
   ]);
 
   const top = [...votes].sort((a, b) => b.count - a.count).slice(0, 3);

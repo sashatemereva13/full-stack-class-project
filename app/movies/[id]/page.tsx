@@ -1,30 +1,30 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getMovie, getMovies } from "@/lib/movies";
 import { ShortlistButton } from "@/components/shortlist-button";
+import { getMovie, getMovies, parseId } from "@/lib/movies";
 
 // Only the ids returned by generateStaticParams exist: any other id is a 404
 export const dynamicParams = false;
-
+// SSG: runs at build time, one HTML page per movie (● in the build output)
+getMovies();
 export async function generateStaticParams() {
-  const movies = await getMovies({ cache: "force-cache" });
+  const movies = await getMovies();
   return movies.map((movie) => ({ id: String(movie.id) }));
 }
 
 export async function generateMetadata({
   params,
 }: PageProps<"/movies/[id]">): Promise<Metadata> {
-  const { id } = await params;
-  // in generateMetadata, and in the page: the same URL and the same options
-  const movie = await getMovie(id, { cache: "force-cache" });
+  const id = parseId((await params).id);
+  const movie = id === null ? undefined : await getMovie(id);
   if (!movie) return {};
   return { title: movie.title };
 }
 
 export default async function MoviePage({ params }: PageProps<"/movies/[id]">) {
-  const { id } = await params;
-  const movie = await getMovie(id, { cache: "force-cache" });
+  const id = parseId((await params).id);
+  const movie = id === null ? undefined : await getMovie(id);
   if (!movie) notFound();
 
   return (
