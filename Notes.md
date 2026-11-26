@@ -122,7 +122,25 @@ a server-only import marks code that must stay on the server because it uses sec
 
 ## Lab 4 part 2
 
-| Page | `fetch` option | Build output you expect |
+| Page | `fetch` option | Build output you expect | Real build output |
+| --- | --- | --- | --- |
+| `/movies` | `next: { revalidate: 10 }` | ISR: prerendered, then revalidated after 10 seconds. | Not captured: `next build` stops in Tailwind/Turbopack CSS processing before the route summary. |
+| `/movies/[id]` | `cache: "force-cache"` | SSG: one page per ID from `generateStaticParams`. | Not captured: same build failure, before the route summary. |
+
+Each page's rendering strategy: `/` is SSR with streamed vote results (the shell can arrive before the slow data); `/about` is SSG because its content is fixed; `/movies` is ISR because the catalogue can be prerendered and refreshed every 10 seconds; `/movies/[id]` is SSG for the known movie IDs because the details are cached at build time; `/movies-client` is CSR because its `useEffect` fetches after the browser loads the page.
+
+After `rm -rf .next/cache`, the expected eight build-time API calls are `GET /api/movies` for `/movies` ISR; `GET /api/movies` for `generateStaticParams`; and `GET /api/movies/1` through `/api/movies/6` for the six movie pages. For each ID, `generateMetadata` and the page use the same URL and `force-cache` options, so the fetch is reused. This workspace's build currently fails before collecting these calls due to `@tailwindcss/turbopack` requiring ESM `magic-string` from CommonJS.
+
+Adding `<Suspense>` improves the first byte/first visible response: Next.js can send the home-page shell and fallback before the slow top-movies data is ready, but the complete page still takes about 2.5 seconds. Using `Promise.all` improves total time as well: the independent 1-second movie request and 1.5-second vote request run together, so the data section completes in about 1.5 seconds instead of 2.5; with Suspense, the first byte remains fast too.
+
+For Part H, with the API stopped under `npm start`: `/movies` fails because ISR refresh is required after its 10-second revalidation window; `/movies/2` still shows its generated page because cached SSG output is served without a live API call; `/` shows its streamed shell/fallback but the top-vote section errors because its data is uncached; `/movies-client` shows the API error message because its browser fetch cannot connect.
+
+### Lab 4 part 2: API stopped while `npm start` is running
+
+| Page | What you see | Why, with the strategy of the page |
 | --- | --- | --- |
-| `/movies` | `next: { revalidate: 10 }` | Dynamic; `force-dynamic` on the page means it is rendered at request time. |
-| `/movies/[id]` | `cache: "force-cache"` | Static pages generated at build time for each ID returned by `generateStaticParams`. |
+| `/movies` | The cached catalogue is served while fresh; after its 10-second revalidation period, refresh needs the API. | ISR serves the last generated page and revalidates after 10 seconds. If the API is still down when revalidation is attempted, Next.js keeps serving stale content while the refresh fails. |
+| `/movies/2` | The movie page still loads with its movie details. | The route was statically generated at build time with cached movie data, so serving it does not need to contact the API. |
+| `/` | The home page loads, but the top movies section cannot show vote results (it may show an error). | The home page is rendered with a streamed `TopMovies` section that fetches vote data at request time; that request fails when the API is stopped. |
+| `/movies-client` | “The movies could not be loaded. Is the Movie API running?” | This page fetches from the API in the browser after it loads, so the browser request fails when the API is stopped. |
+

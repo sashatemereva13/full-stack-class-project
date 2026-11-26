@@ -11,8 +11,7 @@ export const metadata: Metadata = {
   description: "The movies you can vote for",
 };
 
-export default async function MoviesPage() {
-  const movies = await getMovies();
+export default function MoviesPage() {
   console.log(`[movies] rendered ${movies.length} movies`);
 
   return (

@@ -24,7 +24,7 @@ export async function generateMetadata({
 
 export default async function MoviePage({ params }: PageProps<"/movies/[id]">) {
   const { id } = await params;
-  const movie = await getMovie(id);
+  const movie = await getMovie(id, { cache: "force-cache" });
   if (!movie) notFound();
 
   return (
