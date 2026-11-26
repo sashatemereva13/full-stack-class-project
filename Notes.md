@@ -119,3 +119,10 @@ the value of MOVIES_API_KEY is rendered into the prerendered movie page HTML, wh
 
 a function passed from the server component to a client component is executable behaviour and nextJS cant serialise a functoin into data. so instead it shall be passed as strings or numbers.
 a server-only import marks code that must stay on the server because it uses secrets. a client component code is sent to and run in the browser so importing that module would cross a boundary.
+
+## Lab 4 part 2
+
+| Page | `fetch` option | Build output you expect |
+| --- | --- | --- |
+| `/movies` | `next: { revalidate: 10 }` | Dynamic; `force-dynamic` on the page means it is rendered at request time. |
+| `/movies/[id]` | `cache: "force-cache"` | Static pages generated at build time for each ID returned by `generateStaticParams`. |
