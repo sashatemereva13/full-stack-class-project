@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { TopMovies } from "@/components/top-movies";
+import { Suspense } from "react";
 
 export default function Home() {
   return (
@@ -93,6 +95,23 @@ export default function Home() {
             </div>
           </div>
         </div>
+      </section>
+
+      <section aria-labelledby="top-3" className="mt-8">
+        <h2 id="top-3" className="text-xl font-semibold">
+          Tonight&apos;s top 3
+        </h2>
+        {/* Streaming: the server sends the page and the fallback at once,
+            then the list when TopMovies has its data */}
+        <Suspense
+          fallback={
+            <p className="mt-3" role="status">
+              Counting the votes...
+            </p>
+          }
+        >
+          <TopMovies />
+        </Suspense>
       </section>
 
       <footer className="flex flex-col gap-2 border-t border-white/10 py-5 text-xs tracking-wide text-[#aaa69b] sm:flex-row sm:items-center sm:justify-between">
