@@ -157,3 +157,17 @@ For Part H, with the API stopped under `npm start`: `/movies` fails because ISR 
 #### Why does `/movies-client` no longer need `NEXT_PUBLIC_MOVIES_API_URL` or CORS, and what does `curl -i -X POST http://localhost:3000/api/movies` answer?
 
 The browser now requests the relative same-origin URL `/api/movies`, which Next.js handles, so there is no cross-origin request and no separate API host exposed to the browser. The POST gets `405 Method Not Allowed` because the route exports a `GET` handler only; the framework rejects unsupported methods.
+
+## Lab 5, part 2
+
+#### The review form only sends a rating from 1 to 5. Why does the API validate it too? Give a command that sends 7 without the form.
+
+Clients can bypass the form and send any request, so the server must validate every field before writing data. For example, `curl -i -X POST -H "Content-Type: application/json" -d '{"author":"Sam","rating":7,"text":"A sufficiently long review."}' http://localhost:3000/api/movies/2/reviews` sends a rating of 7 directly and should receive 422.
+
+#### `/movies/2` is static. What happens to a new review without `revalidatePath`, and what does `router.refresh()` do and not do?
+
+Without `revalidatePath`, the review is written to `data/reviews.json`, but the static page can keep serving its cached version without that review. `router.refresh()` requests a fresh server-rendered payload for the current route and updates the page without a full reload; it does not invalidate the server's cached static page by itself, so the write handler must call `revalidatePath` first.
+
+#### In session 9, Prisma replaces `data/*.json`. Which files change, and which do not?
+
+The data access implementation in `lib/movies.ts` changes to use Prisma instead of reading and writing JSON files, with the Prisma schema/client setup added as needed. The route handlers, pages, and components can keep calling the same functions from `lib/movies.ts`, so their files do not need to change.
