@@ -171,3 +171,21 @@ Without `revalidatePath`, the review is written to `data/reviews.json`, but the 
 #### In session 9, Prisma replaces `data/*.json`. Which files change, and which do not?
 
 The data access implementation in `lib/movies.ts` changes to use Prisma instead of reading and writing JSON files, with the Prisma schema/client setup added as needed. The route handlers, pages, and components can keep calling the same functions from `lib/movies.ts`, so their files do not need to change.
+
+## Lab 6
+
+### Why does addVote not read the count, add one, then write it?
+
+It uses Prisma's upsert with an atomic increment in lib/movies.ts.
+If there is already a vote row for that movie, the DB increments its count. If there isn't, it creates one with count 1, which avoids two or more requests arriving together and reading stale data.
+
+#### After git clone on a new computer, which commands create the database and fill it, and in which order?
+
+```bash
+cp .env.example .env #copy
+docker compose up -d db # start postgres
+npm install # installs dependencies
+npm run db:migrate #creates tables
+npm run reset-data #inserts movies
+npm run dev
+```
